@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="PS3 Fund Flow Tracking for Fraud Detection — Real-time transaction graph analytics and AML investigation platform">
+  <title>FundFlow — Fraud Detection Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23E8660A'/><text x='50%25' y='55%25' dominant-baseline='central' text-anchor='middle' fill='white' font-size='18' font-weight='bold' font-family='sans-serif'>F</text></svg>">
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- ===== SIDEBAR NAV ===== -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-logo">FF</div>
+
+    <div class="nav-items">
+      <a class="nav-item active" data-view="dashboard" onclick="switchView('dashboard')">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </span>
+        <span class="nav-label">Dashboard</span>
+      </a>
+      <a class="nav-item" data-view="graph" onclick="switchView('graph')">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="12" r="2"/><line x1="8" y1="6" x2="10" y2="11"/><line x1="14" y1="11" x2="16" y2="6"/><line x1="14" y1="13" x2="16" y2="18"/><line x1="8" y1="18" x2="10" y2="13"/></svg>
+        </span>
+        <span class="nav-label">Graph View</span>
+      </a>
+      <a class="nav-item" data-view="alerts" onclick="switchView('alerts')">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><circle cx="18" cy="5" r="3" fill="#FF4757" stroke="none"/></svg>
+        </span>
+        <span class="nav-label">Alert Queue</span>
+      </a>
+      <a class="nav-item" data-view="workbench" onclick="switchView('workbench')">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><circle cx="14" cy="13" r="3"/><line x1="18" y1="16.5" x2="20" y2="18.5"/></svg>
+        </span>
+        <span class="nav-label">Investigations</span>
+      </a>
+      <a class="nav-item" data-view="reports" onclick="switchView('reports')">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        </span>
+        <span class="nav-label">FIU Reports</span>
+      </a>
+      <a class="nav-item" data-view="flow" onclick="switchView('flow')">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/><circle cx="5" cy="12" r="2" fill="currentColor"/></svg>
+        </span>
+        <span class="nav-label">Money Flow</span>
+      </a>
+      <a class="nav-item" data-view="heatmap" onclick="switchView('heatmap')">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+        </span>
+        <span class="nav-label">Risk Heat Map</span>
+      </a>
+      <a class="nav-item" data-view="replay" onclick="switchView('replay')">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </span>
+        <span class="nav-label">Timeline Replay</span>
+      </a>
+      <a class="nav-item" data-view="rings" onclick="switchView('rings')">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="4" r="2"/><circle cx="19.5" cy="16" r="2"/><circle cx="4.5" cy="16" r="2"/><line x1="12" y1="6" x2="12" y2="9"/><line x1="18" y1="15" x2="15" y2="13"/><line x1="6" y1="15" x2="9" y2="13"/></svg>
+        </span>
+        <span class="nav-label">Fraud Rings</span>
+      </a>
+      <a class="nav-item" data-view="accounts" onclick="switchView('accounts')" style="position:relative;">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </span>
+        <span class="nav-label">Account Explorer</span>
+        <span style="position:absolute;top:6px;right:10px;background:#E8660A;color:#fff;font-size:9px;padding:1px 5px;border-radius:8px;font-weight:700;">200</span>
+      </a>
+    </div>
+
+    <div class="nav-bottom">
+      <a class="nav-item" data-view="settings" onclick="switchView('settings')">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </span>
+        <span class="nav-label">Settings</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <div class="main-content" id="mainContent">
+
+    <!-- ==================== DASHBOARD ==================== -->
+    <div class="view active" id="view-dashboard">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Fund <span>Flow</span> Dashboard</h1>
+          <p class="page-subtitle">Real-time monitoring • Fraud detection analytics</p>
+        </div>
+        <div class="header-actions">
+          <span class="live-dot"></span>
+          <span class="header-time" id="liveTime"></span>
+
+          <!-- ★ FEATURE 1 — Theme Toggle Button -->
+          <button class="header-btn" onclick="toggleTheme()" title="Toggle Theme" id="themeToggleBtn">
+            <svg viewBox="0 0 24 24" id="themeIcon" style="width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none;">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+
+          <button class="header-btn" title="Notifications">
+            <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </button>
+          <button class="header-btn" title="Refresh">
+            <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-row" id="kpiRow">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Alerts Today</div>
+          <div class="kpi-value-row">
+            <span class="kpi-value" data-target="247">0</span>
+            <span class="kpi-delta up">↑ 12.4%</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Amount at Risk</div>
+          <div class="kpi-value-row">
+            <span class="kpi-value" data-target="32569" data-prefix="₹" data-format="currency">₹0</span>
+            <span class="kpi-delta up">↑ 8.7%</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Cases Open</div>
+          <div class="kpi-value-row">
+            <span class="kpi-value" data-target="34">0</span>
+            <span class="kpi-delta down">↓ 3.2%</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Avg Risk Score</div>
+          <div class="kpi-value-row">
+            <span class="kpi-value" data-target="67" data-suffix="/100">0</span>
+            <span class="kpi-delta up">↑ 5.1%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Graph + Alert Queue -->
+      <div class="dashboard-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Transaction Graph</h2>
+            <span class="panel-badge">Live</span>
+          </div>
+          <div class="graph-container" id="dashboardGraph">
+            <div class="graph-controls">
+              <button class="graph-ctrl-btn active">All Nodes</button>
+              <button class="graph-ctrl-btn">Flagged Only</button>
+              <button class="graph-ctrl-btn">Last 24h</button>
+            </div>
+            <div class="graph-legend">
+              <div class="legend-item"><div class="legend-dot" style="background:#00C48C"></div>Clean</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#F5A623"></div>Suspicious</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#FF4757"></div>Fraud</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#555577"></div>Dormant</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Alert Queue</h2>
+            <span class="panel-badge" id="alertCount">12 Active</span>
+          </div>
+          <div class="alert-feed" id="alertFeed"></div>
+        </div>
+      </div>
+
+      <!-- Area + Donut -->
+      <div class="dashboard-grid-bottom">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Transaction Volume</h2>
+            <span class="panel-badge">30 Days</span>
+          </div>
+          <div class="chart-area" id="areaChart"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Fund Flow by Channel</h2>
+          </div>
+          <div class="chart-area" id="donutChart"></div>
+          <div class="chart-legend-list" id="donutLegend"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== GRAPH VIEW ==================== -->
+    <div class="view" id="view-graph">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Transaction <span>Graph</span></h1>
+          <p class="page-subtitle">Interactive force-directed network · Click nodes to inspect</p>
+        </div>
+        <div class="header-actions">
+          <span class="live-dot"></span>
+          <span class="header-time" id="liveTime2"></span>
+        </div>
+      </div>
+
+      <div class="graph-fullscreen" id="graphFullscreen">
+        <!-- Filter strip -->
+        <div class="graph-top-strip">
+          <button class="graph-ctrl-btn active">All Nodes</button>
+          <button class="graph-ctrl-btn">Flagged Paths</button>
+          <button class="graph-ctrl-btn">Amount &gt; ₹1L</button>
+          <button class="graph-ctrl-btn">Last 24h</button>
+
+          <!-- ★ FEATURE 3 — Heatmap Toggle Button -->
+          <button class="graph-ctrl-btn"
+                  id="heatmapToggleBtn"
+                  onclick="toggleHeatmap()"
+                  style="border-color:#7B5EA7; color:#7B5EA7;">
+            Heat Map: OFF
+          </button>
+
+          <button class="graph-ctrl-btn" style="margin-left:auto" id="playPauseBtn">▶ Live Stream</button>
+        </div>
+
+        <!-- Legend -->
+        <div class="graph-legend" style="bottom:16px; right:16px;">
+          <div class="legend-item"><div class="legend-dot" style="background:#00C48C"></div>Clean</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#F5A623"></div>Suspicious</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#FF4757"></div>Fraud</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#555577"></div>Dormant</div>
+        </div>
+
+        <!-- ★ FEATURE 3 — Heatmap Legend -->
+        <div class="heatmap-legend" id="heatmapLegend">
+          <div class="heatmap-legend-title">Transaction Volume</div>
+          <div class="heatmap-gradient-bar"></div>
+          <div class="heatmap-labels">
+            <span>Low</span>
+            <span>Mid</span>
+            <span>High</span>
+          </div>
+        </div>
+
+        <!-- Node Detail Side Panel -->
+        <div class="node-side-panel" id="nodeSidePanel">
+          <button class="node-panel-close" onclick="closeNodePanel()">✕</button>
+          <div class="node-panel-header">
+            <div class="node-panel-name" id="nodeName">Account Name</div>
+            <div class="node-panel-id"   id="nodeId">A/C XXXX</div>
+          </div>
+          <div class="node-panel-section">
+            <div class="node-panel-section-title">Risk Assessment</div>
+            <div style="text-align:center;">
+              <svg class="risk-gauge" id="riskGauge" viewBox="0 0 120 80"></svg>
+            </div>
+          </div>
+          <div class="node-panel-section">
+            <div class="node-panel-section-title">Account Details</div>
+            <div class="node-detail-row">
+              <span class="node-detail-label">Account Type</span>
+              <span class="node-detail-value" id="nodeType">Savings</span>
+            </div>
+            <div class="node-detail-row">
+              <span class="node-detail-label">Declared Income</span>
+              <span class="node-detail-value" id="nodeIncome">₹5,00,000</span>
+            </div>
+            <div class="node-detail-row">
+              <span class="node-detail-label">Total Inflow (30d)</span>
+              <span class="node-detail-value" id="nodeInflow">₹0</span>
+            </div>
+            <div class="node-detail-row">
+              <span class="node-detail-label">Total Outflow (30d)</span>
+              <span class="node-detail-value" id="nodeOutflow">₹0</span>
+            </div>
+            <div class="node-detail-row">
+              <span class="node-detail-label">Connections</span>
+              <span class="node-detail-value" id="nodeConnections">0</span>
+            </div>
+          </div>
+          <div class="node-panel-section">
+            <div class="node-panel-section-title">Recent Transactions</div>
+            <div id="nodeTransactions"></div>
+          </div>
+          <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px;"
+                  onclick="switchView('workbench')">
+            <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            Open Investigation
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== ALERT QUEUE ==================== -->
+    <div class="view" id="view-alerts">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Alert <span>Queue</span></h1>
+          <p class="page-subtitle">Real-time flagged transactions sorted by risk score</p>
+        </div>
+        <div class="header-actions">
+          <span class="live-dot"></span>
+          <button class="btn btn-secondary">Export CSV</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Active Alerts</h2>
+          <span class="panel-badge" id="alertCount2">12 Active</span>
+        </div>
+        <div class="alert-feed" id="alertFeedFull" style="max-height:calc(100vh - 260px);"></div>
+      </div>
+    </div>
+
+    <!-- ==================== INVESTIGATOR WORKBENCH ==================== -->
+    <div class="view view-workbench" id="view-workbench">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Investigator <span>Workbench</span></h1>
+          <p class="page-subtitle">Case #FD-2026-00842 · Circular fund pattern</p>
+        </div>
+        <div class="header-actions">
+          <span class="badge badge-review">IN REVIEW</span>
+        </div>
+      </div>
+
+      <div class="case-header">
+        <div class="case-header-item">
+          <span class="case-header-label">Case ID</span>
+          <span class="case-header-value mono">FD-2026-00842</span>
+        </div>
+        <div class="case-header-item">
+          <span class="case-header-label">Primary Account</span>
+          <span class="case-header-value">Rajesh Mehta Enterprises</span>
+        </div>
+        <div class="case-header-item">
+          <span class="case-header-label">Risk Score</span>
+          <span class="case-header-value"><span class="badge badge-critical">84 / 100</span></span>
+        </div>
+        <div class="case-header-item">
+          <span class="case-header-label">Pattern</span>
+          <span class="case-header-value">Round-Trip · 4 Accounts · 3 Hops</span>
+        </div>
+        <div class="case-header-item">
+          <span class="case-header-label">Amount at Risk</span>
+          <span class="case-header-value mono">₹18,45,000</span>
+        </div>
+        <div class="case-header-item">
+          <span class="case-header-label">Assigned To</span>
+          <span class="case-header-value">Analyst Priya S.</span>
+        </div>
+      </div>
+
+      <div class="workbench-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Evidence Graph</h2>
+            <span class="panel-badge">Subgraph</span>
+          </div>
+          <div class="evidence-graph" id="evidenceGraph"></div>
+        </div>
+
+        <div class="workbench-right">
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Transaction Timeline</h2>
+            </div>
+            <div style="max-height:320px;overflow-y:auto;">
+              <div class="timeline-item risk-critical">
+                <div class="timeline-dot" style="background:var(--color-risk-critical)"></div>
+                <div class="timeline-content">
+                  <div class="timeline-desc">₹4,95,000 transferred from Rajesh Mehta → Shell Corp A</div>
+                  <div class="timeline-meta">14 Mar 2026, 09:15 · NEFT</div>
+                </div>
+                <span class="timeline-amount" style="color:var(--color-risk-critical)">₹4,95,000</span>
+              </div>
+              <div class="timeline-item risk-high">
+                <div class="timeline-dot" style="background:var(--color-risk-high)"></div>
+                <div class="timeline-content">
+                  <div class="timeline-desc">₹4,90,000 moved Shell Corp A → Dormant A/C 7823</div>
+                  <div class="timeline-meta">14 Mar 2026, 10:42 · RTGS</div>
+                </div>
+                <span class="timeline-amount" style="color:var(--color-risk-high)">₹4,90,000</span>
+              </div>
+              <div class="timeline-item risk-high">
+                <div class="timeline-dot" style="background:var(--color-risk-high)"></div>
+                <div class="timeline-content">
+                  <div class="timeline-desc">₹4,85,000 sent Dormant 7823 → Partner Entity B</div>
+                  <div class="timeline-meta">14 Mar 2026, 14:08 · NEFT</div>
+                </div>
+                <span class="timeline-amount" style="color:var(--color-risk-high)">₹4,85,000</span>
+              </div>
+              <div class="timeline-item risk-critical">
+                <div class="timeline-dot" style="background:var(--color-risk-critical)"></div>
+                <div class="timeline-content">
+                  <div class="timeline-desc">₹4,80,000 returned Partner B → Rajesh Mehta (ROUND-TRIP)</div>
+                  <div class="timeline-meta">14 Mar 2026, 17:55 · UPI</div>
+                </div>
+                <span class="timeline-amount" style="color:var(--color-risk-critical)">₹4,80,000</span>
+              </div>
+              <div class="timeline-item risk-medium">
+                <div class="timeline-dot" style="background:var(--color-risk-medium)"></div>
+                <div class="timeline-content">
+                  <div class="timeline-desc">₹49,900 ATM withdrawal by Rajesh Mehta (structuring?)</div>
+                  <div class="timeline-meta">15 Mar 2026, 08:30 · ATM</div>
+                </div>
+                <span class="timeline-amount" style="color:var(--color-risk-medium)">₹49,900</span>
+              </div>
+              <div class="timeline-item risk-medium">
+                <div class="timeline-dot" style="background:var(--color-risk-medium)"></div>
+                <div class="timeline-content">
+                  <div class="timeline-desc">₹49,800 ATM withdrawal by Rajesh Mehta (structuring?)</div>
+                  <div class="timeline-meta">15 Mar 2026, 09:15 · ATM</div>
+                </div>
+                <span class="timeline-amount" style="color:var(--color-risk-medium)">₹49,800</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Account Profiles</h2>
+            </div>
+            <div class="panel-body">
+              <div class="node-detail-row">
+                <span class="node-detail-label" style="color:#888">Rajesh Mehta — Declared Income</span>
+                <span class="node-detail-value" style="color:#1A1A2E">₹6,00,000/yr</span>
+              </div>
+              <div class="node-detail-row">
+                <span class="node-detail-label" style="color:#888">Rajesh Mehta — Actual Flow (30d)</span>
+                <span class="node-detail-value" style="color:#FF4757">₹18,45,000</span>
+              </div>
+              <div class="node-detail-row">
+                <span class="node-detail-label" style="color:#888">Mismatch Factor</span>
+                <span class="node-detail-value" style="color:#FF4757">3.07× declared income</span>
+              </div>
+              <div class="node-detail-row">
+                <span class="node-detail-label" style="color:#888">Shell Corp A — Business Purpose</span>
+                <span class="node-detail-value" style="color:#F5A623">None declared</span>
+              </div>
+              <div class="node-detail-row">
+                <span class="node-detail-label" style="color:#888">Dormant A/C 7823 — Last Active</span>
+                <span class="node-detail-value" style="color:#1A1A2E">18 months ago</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button class="btn btn-primary" onclick="switchView('reports')">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Generate STR Report
+        </button>
+        <button class="btn btn-danger">
+          <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Escalate to Senior
+        </button>
+        <button class="btn btn-secondary">Mark False Positive</button>
+        <button class="btn btn-ghost">Close Case</button>
+      </div>
+    </div>
+
+    <!-- ==================== FIU REPORTS ==================== -->
+    <div class="view view-reports" id="view-reports">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">FIU <span>Report</span> Generator</h1>
+          <p class="page-subtitle">Auto-generated Suspicious Transaction Report · Case FD-2026-00842</p>
+        </div>
+        <div class="header-actions">
+          <span class="badge badge-review">DRAFT</span>
+        </div>
+      </div>
+
+      <div class="report-grid">
+        <div class="panel report-summary">
+          <div class="panel-header">
+            <h2 class="panel-title">Case Summary</h2>
+          </div>
+          <div class="panel-body">
+            <div class="report-field">
+              <div class="report-field-label">Case ID</div>
+              <div class="report-field-value mono">FD-2026-00842</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">Report Type</div>
+              <div class="report-field-value">Suspicious Transaction Report (STR)</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">Pattern Detected</div>
+              <div class="report-field-value">Round-Trip Fund Transfer</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">Accounts Involved</div>
+              <div class="report-field-value mono">4</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">Total Amount</div>
+              <div class="report-field-value mono" style="color:var(--color-risk-critical);font-size:20px;">₹18,45,000</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">Risk Score</div>
+              <div class="report-field-value"><span class="badge badge-critical">84 / 100</span></div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">Primary Subject</div>
+              <div class="report-field-value">Rajesh Mehta Enterprises</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">Period</div>
+              <div class="report-field-value mono">14 Mar — 15 Mar 2026</div>
+            </div>
+            <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:16px;"
+                    id="generateBtn" onclick="startReportStream()">
+              <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Generate Report
+            </button>
+          </div>
+        </div>
+
+        <div class="panel report-preview">
+          <div class="panel-header">
+            <h2 class="panel-title">Report Preview</h2>
+            <span class="panel-badge" id="reportStatus">Awaiting Generation</span>
+          </div>
+          <div class="report-text" id="reportText">
+            <span style="color:#888;font-style:italic;">Click "Generate Report" to auto-generate the STR narrative using AI analysis...</span>
+          </div>
+          <div class="report-actions">
+            <button class="btn btn-primary" id="downloadBtn" onclick="downloadReportAsPDF()" style="opacity:0.5;pointer-events:none;">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download PDF
+            </button>
+            <button class="btn btn-secondary" id="submitBtn" onclick="submitToFIU()" style="opacity:0.5;pointer-events:none;">Submit to FIU</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SETTINGS ==================== -->
+    <div class="view" id="view-settings">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Settings</h1>
+          <p class="page-subtitle">Application configuration</p>
+        </div>
+      </div>
+
+      <div class="settings-sections">
+        <div class="settings-section">
+          <h3 class="settings-section-title">Detection Engine</h3>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Real-time Monitoring</div>
+              <div class="setting-desc">Enable live transaction stream analysis</div>
+            </div>
+            <div class="toggle active" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">GNN Model Active</div>
+              <div class="setting-desc">Use graph neural network for pattern detection</div>
+            </div>
+            <div class="toggle active" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Velocity Checks</div>
+              <div class="setting-desc">Flag accounts with &gt;20 transactions/hour</div>
+            </div>
+            <div class="toggle active" onclick="this.classList.toggle('active')"></div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3 class="settings-section-title">Alert Thresholds</h3>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Structuring Threshold</div>
+              <div class="setting-desc">Flag transactions below this threshold for smurfing</div>
+            </div>
+            <span style="font-family:var(--font-number);color:var(--color-accent)">₹49,999</span>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Minimum Risk Score for Alert</div>
+              <div class="setting-desc">Only alert when risk score exceeds this value</div>
+            </div>
+            <span style="font-family:var(--font-number);color:var(--color-accent)">40 / 100</span>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3 class="settings-section-title">Display</h3>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Graph Animations</div>
+              <div class="setting-desc">Enable node pulse and edge flow animations</div>
+            </div>
+            <div class="toggle active" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Theme</div>
+              <div class="setting-desc">Toggle between dark monitoring and light investigator mode</div>
+            </div>
+            <!-- ★ FEATURE 1 — Second theme toggle in settings -->
+            <div class="toggle" id="settingsThemeToggle"
+                 onclick="toggleTheme(); this.classList.toggle('active')"></div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Auto-refresh Interval</div>
+              <div class="setting-desc">Dashboard data refresh frequency</div>
+            </div>
+            <span style="font-family:var(--font-number);color:var(--color-accent)">30s</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ==================== MONEY FLOW ANIMATION ==================== -->
+    <div class="view" id="view-flow">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Money <span>Flow</span> Animation</h1>
+          <p class="page-subtitle">Step-by-step circular fund movement visualisation</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-primary" onclick="playMoneyFlow()">
+            <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Play Animation
+          </button>
+          <button class="btn btn-secondary" onclick="resetMoneyFlow()">Reset</button>
+        </div>
+      </div>
+
+      <div class="flow-panel">
+        <div class="flow-title">Round-Trip Circular Pattern — Case FD-2026-00842</div>
+        <div class="flow-subtitle">Watch money move through 4 accounts forming a complete laundering loop</div>
+
+        <div class="flow-canvas" id="flowCanvas"></div>
+
+        <div class="flow-step-log" id="flowStepLog">
+          <div class="flow-step-item" id="flow-step-0">
+            <span class="flow-step-time">09:15</span>
+            <span>Rajesh Mehta → Shell Corp A</span>
+            <span class="flow-step-amount">₹4,95,000</span>
+          </div><div class="flow-step-item" id="flow-step-1">
+            <span class="flow-step-time">10:42</span>
+            <span>Shell Corp A → Dormant 7823</span>
+            <span class="flow-step-amount">₹4,90,000</span>
+          </div><div class="flow-step-item" id="flow-step-2">
+            <span class="flow-step-time">14:08</span>
+            <span>Dormant 7823 → Partner Entity B</span>
+            <span class="flow-step-amount">₹4,85,000</span>
+          </div><div class="flow-step-item" id="flow-step-3">
+            <span class="flow-step-time">17:55</span>
+            <span>Partner Entity B → Rajesh Mehta</span>
+            <span class="flow-step-amount">₹4,80,000</span>
+          </div>
+        </div>
+
+        <div class="flow-detection-banner" id="flowDetectionBanner">
+          <div class="flow-detection-icon">🚨</div>
+          <div>
+            <div class="flow-detection-title">Circular Laundering Detected</div>
+            <div class="flow-detection-desc">4-account round-trip completed in 8h 40m · Total: ₹18,45,000 · Risk Score: 84/100</div>
+          </div>
+          <button class="btn btn-primary" style="margin-left:auto;flex-shrink:0" onclick="switchView('workbench')">Investigate</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== RISK HEAT MAP ==================== -->
+    <div class="view" id="view-heatmap">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Branch <span>Risk</span> Heat Map</h1>
+          <p class="page-subtitle">Fraud risk concentration by branch · Click any branch for details</p>
+        </div>
+        <div class="header-actions">
+          <span class="badge badge-critical">2 HIGH RISK</span>
+          <span class="badge badge-medium" style="margin-left:4px">3 MEDIUM</span>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Branch Risk Scores</h2>
+            <span class="panel-badge">Risk 0–100</span>
+          </div>
+          <div class="heatmap-chart-wrap" id="branchChartArea"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Branch Overview</h2>
+          </div>
+          <div class="branch-heatmap" id="branchHeatmapGrid" style="padding:16px;gap:10px;"></div>
+          <div style="padding:12px 16px;border-top:1px solid var(--border-default);">
+            <div id="branchDetailText" style="font-family:var(--font-body);font-size:var(--text-body-sm);color:var(--text-secondary);">
+              Click a branch card to see details
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TIMELINE REPLAY ==================== -->
+    <div class="view" id="view-replay">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Timeline <span>Replay</span></h1>
+          <p class="page-subtitle">Step through the fraud sequence chronologically</p>
+        </div>
+      </div>
+
+      <div class="timeline-replay-panel">
+        <div class="replay-controls">
+          <button class="btn btn-primary" id="replayPlayBtn" onclick="toggleReplayPlay()" style="padding:8px 18px">
+            ▶ Play
+          </button>
+          <button class="btn btn-secondary" onclick="replayStepBack()" style="padding:8px 14px">◀ Back</button>
+          <button class="btn btn-secondary" onclick="replayStepForward()" style="padding:8px 14px">Forward ▶</button>
+          <button class="btn btn-ghost" onclick="resetReplay()" style="padding:8px 14px">↺ Reset</button>
+          <div class="replay-progress">
+            <div class="replay-bar-track">
+              <div class="replay-bar-fill" id="replayBarFill"></div>
+            </div>
+          </div>
+          <span class="replay-time-label" id="replayCurrentTime">—</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.4fr 1fr;">
+          <div class="replay-graph-area" id="replayGraphArea">
+            <div class="replay-step-indicator">
+              <div class="replay-step-num" id="replayStepNum">0/6</div>
+              <div class="replay-step-label" id="replayStepLabel">Press Play</div>
+            </div>
+          </div>
+          <div style="max-height:300px;overflow-y:auto;border-left:1px solid var(--border-default);" id="replayEventList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== FRAUD RINGS ==================== -->
+    <div class="view" id="view-rings">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Fraud <span>Ring</span> Detection</h1>
+          <p class="page-subtitle">Clustered account networks flagged by graph analytics</p>
+        </div>
+        <div class="header-actions">
+          <span class="badge badge-critical">2 Rings Detected</span>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-bottom:20px;">
+        <button class="btn btn-secondary ring-tab-btn active" onclick="selectFraudRing(0)">RING-001 · Round-Trip Alpha</button>
+        <button class="btn btn-ghost ring-tab-btn" onclick="selectFraudRing(1)">RING-002 · Mule Network Beta</button>
+      </div>
+
+      <div class="fraud-ring-panel">
+        <div class="ring-detected-header">
+          <div class="ring-pulse-dot"></div>
+          <div>
+            <div class="ring-detected-title" id="fraudRingTitle">RING-001 — Round-Trip Ring Alpha</div>
+            <div class="ring-detected-meta" id="fraudRingMeta">4 accounts · ₹18,45,000 · Detected 14 Mar 2026</div>
+          </div>
+          <span class="ring-count-badge">CONFIRMED FRAUD</span>
+        </div>
+        <div class="ring-body">
+          <div class="ring-graph-area" id="fraudRingGraph"></div>
+          <div class="ring-accounts-list" id="fraudRingAccountList"></div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:20px;">
+        <div class="panel-header">
+          <h2 class="panel-title">AI Investigation Report</h2>
+          <span class="panel-badge" id="aiReportStatus">Ready</span>
+        </div>
+        <div class="ai-report-stream" id="aiReportArea">
+          <span style="color:#888;font-style:italic;">Click "Generate Report" below to produce an AI-written FIU report for this fraud ring...</span>
+        </div>
+        <div class="ai-report-meta-row">
+          <div class="ai-meta-item">
+            <span class="ai-meta-label">Risk Score</span>
+            <span class="ai-meta-value" style="color:#FF4757">92 / 100</span>
+          </div>
+          <div class="ai-meta-item">
+            <span class="ai-meta-label">Total Amount</span>
+            <span class="ai-meta-value" style="color:#E8660A">₹18,45,000</span>
+          </div>
+          <div class="ai-meta-item">
+            <span class="ai-meta-label">Accounts</span>
+            <span class="ai-meta-value">4</span>
+          </div>
+          <div class="ai-meta-item">
+            <span class="ai-meta-label">Pattern</span>
+            <span class="ai-meta-value" style="font-family:var(--font-body);font-size:14px;">Round-Trip</span>
+          </div>
+          <div style="margin-left:auto;display:flex;gap:10px;align-items:center;">
+            <button class="btn btn-primary" id="aiReportBtn" onclick="generateAIReport(activeFraudRing)">
+              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Generate FIU Report
+            </button>
+            <button class="btn btn-secondary" id="aiDownloadBtn" style="opacity:0.5;pointer-events:none;">Download PDF</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main-content -->
+</div><!-- /app-container -->
+
+<!-- ===== ACCOUNT EXPLORER VIEW (outside main flow for overlay) ===== -->
+<div class="view" id="view-accounts" style="display:none;padding:0;">
+  <div id="accountExplorerRoot"></div>
+</div>
+
+<!-- D3 v7 CDN -->
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<!-- Real data from CSVs -->
+<script src="data.js"></script>
+<!-- App logic -->
+<script src="app.js"></script>
+<!-- Bug fixes + account explorer -->
+<script src="fixes.js"></script>
+
+</body>
+</html>
